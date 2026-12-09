@@ -352,7 +352,7 @@ function validateVariant(v, mode) {
         );
       }
 
-      for (let i = 0; i < 20; i++) {
+      for (let i = 0; i < 10; i++) {
         const variant = series.variants[Math.floor(i / 10)];
         validateVariant(variant, series.mode);
         plan.push({
@@ -365,7 +365,7 @@ function validateVariant(v, mode) {
       }
     }
 
-    if (plan.length !== 200) throw new Error(`Expected 200 matches, got ${plan.length}`);
+    if (plan.length !== 100) throw new Error(`Expected 100 matches, got ${plan.length}`);
 
     // Same entry fee matches are paired together without changing their fee.
     plan.sort((a, b) => a.variant.fee - b.variant.fee);
@@ -381,28 +381,28 @@ function validateVariant(v, mode) {
     }
 
     const existing = await db.one(
-      "SELECT COUNT(*)::int n FROM matches WHERE title LIKE 'ZYROX AUTO 2026-%'"
+      "SELECT COUNT(*)::int n FROM matches WHERE title LIKE 'ZYROX ARENA-%'"
     );
     if (Number(existing.n) > 0) {
-      console.log(`Seeder skipped: ${existing.n} ZYROX AUTO matches already exist.`);
+      console.log(`Seeder skipped: ${existing.n} ZYROX ARENA matches already exist.`);
       return;
     }
 
-    const start = new Date('2026-11-30T08:00:00+06:00');
+    const start = new Date('2027-01-01T08:00:00+06:00');
 
     await db.transaction(async tx => {
       for (let i = 0; i < plan.length; i++) {
         const p = plan[i];
         const v = p.variant;
         const startsAt = new Date(start.getTime() + i * 30 * 60 * 1000);
-        const title = `ZYROX AUTO 2026-${p.series} #${String(p.ordinal).padStart(2, '0')} · Entry ৳${v.fee}`;
+        const title = `ZYROX ARENA-${p.series} #${String(p.ordinal).padStart(2, '0')} · Entry ৳${v.fee}`;
 
         await tx.exec(
           `INSERT INTO matches
           (game_id,mode_id,title,entry_fee,prize_pool,starts_at,player_limit,
            prize_mode,platform_fee_percent,kill_reward,prize_split_json,
            refund_on_cancel,rules)
-          VALUES(?,?,?,?,?,?::timestamptz,?,'fixed',20,?,?,TRUE,?)`,
+          VALUES(?,?,?,?,?,?::timestamptz,?,'fixed',10,?,?,TRUE,?)`,
           [
             game.id,
             p.modeId,
@@ -419,9 +419,9 @@ function validateVariant(v, mode) {
       }
     });
 
-    console.log('SUCCESS: Created 200 matches.');
-    console.log('10 modes × 20 matches each.');
-    console.log('Start: 30 November 2026, 08:00 Bangladesh time.');
+    console.log('SUCCESS: Created 100 matches.');
+    console.log('10 modes × 10 matches each.');
+    console.log('Start: 01 January 2027, 08:00 Bangladesh time.');
     console.log('Interval: 30 minutes.');
     console.log('Platform fee: 20%; configured prize budget: remaining 80%.');
   } catch (error) {
