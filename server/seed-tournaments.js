@@ -189,7 +189,7 @@ ${common.teaming}
 Room Host কোনো Player-এর Skill দেখে আলাদাভাবে Team Setup করতে পারবে না।
 অবশ্যই সবাই নিজের নির্ধারিত Slot মিলিয়ে Room-এ Join করবেন।`,
 
-  'Squad Scrim': `🎮 Zyrox Arena 🎮 || SQUAD SCRIM MATCH RULES
+  'BR Squad': `🎮 Zyrox Arena 🎮 || BR SQUAD MATCH RULES
 
 1. ম্যাচে জয়েন করার সময় অবশ্যই আপনার গেম আইডি ভালোভাবে মিলিয়ে নিবেন। গেম আইডি ব্যতীত অন্য কিছু লিখে জয়েন করলে ম্যাচ খেলতে দেওয়া হবে না।
 2. আপনাদের স্কোয়াডের সব সদস্যের গেম আইডির লেভেল কমপক্ষে ৪০ হতে হবে। ৪০-এর নিচে লেভেল হলে ম্যাচে খেলতে দেওয়া হবে না।
@@ -312,7 +312,7 @@ const SERIES = [
     { fee: 8, pool: 300, slots: 48, kill: 0, split: [40,37,33,30,27,23,20,17,13] },
     { fee: 8, pool: 300, slots: 48, kill: 0, split: [40,37,33,30,27,23,20,17,13] }
   ]},
-  { mode: 'Squad Scrim', variants: [
+  { mode: 'BR Squad', variants: [
     { fee: 6, pool: 220, slots: 4, kill: 0, split: [79,62,23,12] },
     { fee: 6, pool: 220, slots: 4, kill: 0, split: [79,62,23,12] }
   ]}
