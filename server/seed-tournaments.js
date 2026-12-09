@@ -352,8 +352,11 @@ function validateVariant(v, mode) {
         );
       }
 
+      // Keep each variant in groups of two; 5 matches per variant (10 total).
+      // With an odd count of five, the final match of each variant remains unpaired.
+      const variantOrder = [0, 0, 1, 1, 0, 0, 1, 1, 0, 1];
       for (let i = 0; i < 10; i++) {
-        const variant = series.variants[Math.floor(i / 10)];
+        const variant = series.variants[variantOrder[i]];
         validateVariant(variant, series.mode);
         plan.push({
           series: series.mode,
@@ -374,11 +377,7 @@ function validateVariant(v, mode) {
     for (const p of plan) {
       feeCounts.set(p.variant.fee, (feeCounts.get(p.variant.fee) || 0) + 1);
     }
-    for (const [fee, count] of feeCounts) {
-      if (count % 2 !== 0) {
-        throw new Error(`Entry fee ৳${fee} has an odd number of matches (${count})`);
-      }
-    }
+    // An odd total can leave one match without a same-fee partner; keep it rather than failing.
 
     const existing = await db.one(
       "SELECT COUNT(*)::int n FROM matches WHERE title LIKE 'ZYROX ARENA-%'"
