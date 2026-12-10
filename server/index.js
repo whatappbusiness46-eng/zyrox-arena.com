@@ -1,5 +1,5 @@
 require('dotenv').config();
-const express=require('express'),cors=require('cors'),helmet=require('helmet'),bcrypt=require('bcryptjs'),jwt=require('jsonwebtoken');
+const express=require('express'),cors=require('cors'),helmet=require('helmet'),bcrypt=require('bcryptjs'),jwt=require('jsonwebtoken'),crypto=require('crypto');
 const db=require('./db');
 const app=express();
 app.use(helmet({contentSecurityPolicy:false}));
@@ -62,8 +62,14 @@ async function start(){
     if(refCode&&!referrer)throw new Error('Invalid referral code');
     const hash=await bcrypt.hash(password,12);
     const u=await db.transaction(async tx=>{
-      const publicId=String(100000+Math.floor(Math.random()*900000));
-      const code='Z'+Math.random().toString(36).slice(2,9).toUpperCase();
+      let publicId='',code='';
+      for(let attempt=0;attempt<20;attempt++){
+        publicId=String(crypto.randomInt(100000,1000000));
+        code='Z'+crypto.randomBytes(4).toString('hex').toUpperCase();
+        if(!(await tx.one('SELECT id FROM users WHERE public_id=? OR referral_code=?',[publicId,code])))break;
+        publicId='';code='';
+      }
+      if(!publicId||!code)throw new Error('Could not generate a unique User ID and referral code. Please retry.');
       const created=await tx.one('INSERT INTO users(name,email,password_hash,phone,referral_code,referred_by,public_id) VALUES(?,?,?,?,?,?,?) RETURNING id',
         [String(name).trim(),email,hash,phone,code,referrer?.id||null,publicId]);
       await tx.exec('INSERT INTO wallets(user_id,balance) VALUES(?,0)',[created.id]);
@@ -98,12 +104,12 @@ async function start(){
   }));
   app.get('/api/referrals/me',auth,wrap(async(q,s)=>{
     const [u,totals,monthly,recent]=await Promise.all([
-      db.one('SELECT referral_code FROM users WHERE id=?',[q.user.id]),
+      db.one('SELECT referral_code,public_id FROM users WHERE id=?',[q.user.id]),
       db.one("SELECT (SELECT COUNT(*)::int FROM users WHERE referred_by=?) referrals,COALESCE(SUM(amount),0)::bigint earned FROM referral_earnings WHERE referrer_id=? AND status='credited'",[q.user.id,q.user.id]),
       db.one("SELECT COALESCE(SUM(amount),0)::bigint earned FROM referral_earnings WHERE referrer_id=? AND status='credited' AND created_at>=date_trunc('month',NOW())",[q.user.id]),
       db.many('SELECT re.amount,re.created_at,re.match_id,u.name FROM referral_earnings re JOIN users u ON u.id=re.referred_user_id WHERE re.referrer_id=? ORDER BY re.id DESC LIMIT 30',[q.user.id])
     ]);
-    s.json({code:u.referral_code,referrals:totals.referrals,earned:totals.earned,monthly_earned:monthly.earned,
+    s.json({user_id:u.public_id||String(q.user.id),code:u.referral_code,referrals:totals.referrals,earned:totals.earned,monthly_earned:monthly.earned,
       commission_percent:Number(await setting('referral_commission_percent')||1),enabled:(await setting('referral_enabled'))!=='false',recent});
   }));
   app.get('/api/referrals/leaderboard',auth,wrap(async(q,s)=>{
@@ -287,13 +293,21 @@ async function start(){
         const cfg=Object.fromEntries((await tx.many("SELECT key,value FROM settings WHERE key IN ('referral_enabled','referral_commission_percent')")).map(x=>[x.key,x.value]));
         const pct=Number(cfg.referral_commission_percent??1);
         if(cfg.referral_enabled!=='false'&&pct>0){
-          const ps=await tx.many('SELECT mp.user_id,u.referred_by FROM match_players mp JOIN users u ON u.id=mp.user_id WHERE mp.match_id=?',[id]);
+          const ps=await tx.many('SELECT mp.user_id,u.referred_by FROM match_players mp JOIN users u ON u.id=mp.user_id WHERE mp.match_id=? FOR UPDATE OF u',[id]);
           for(const p of ps){
             if(!p.referred_by||Number(m.entry_fee)<=0)continue;
-            const amount=Math.floor(Number(m.entry_fee)*pct/100);if(amount<=0)continue;
+            // Carry fractional commission forward across the referred player's lifetime matches.
+            // Wallets use whole BDT, so 1% of small entry fees is accumulated until it reaches ৳1.
+            const prior=await tx.one(`SELECT
+              COALESCE(SUM(base_amount*commission_percent/100.0),0) AS expected,
+              COALESCE(SUM(amount),0) AS paid
+              FROM referral_earnings
+              WHERE referrer_id=? AND referred_user_id=? AND status='credited'`,[p.referred_by,p.user_id]);
+            const exactTotal=Number(prior.expected||0)+(Number(m.entry_fee)*pct/100);
+            const amount=Math.max(0,Math.floor(exactTotal-Number(prior.paid||0)+1e-9));
             const ins=await tx.exec(`INSERT INTO referral_earnings(referrer_id,referred_user_id,match_id,base_amount,commission_percent,amount)
               VALUES(?,?,?,?,?,?) ON CONFLICT(referred_user_id,match_id) DO NOTHING`,[p.referred_by,p.user_id,id,m.entry_fee,pct,amount]);
-            if(ins.rowCount){
+            if(ins.rowCount&&amount>0){
               await tx.exec('UPDATE wallets SET balance=balance+? WHERE user_id=?',[amount,p.referred_by]);
               await tx.exec("INSERT INTO transactions(user_id,type,amount,status,reference,note) VALUES(?,'referral',?,'approved',?,?)",[p.referred_by,amount,`referral:${id}:${p.user_id}`,`Referral commission for completed match #${id}`]);
             }
