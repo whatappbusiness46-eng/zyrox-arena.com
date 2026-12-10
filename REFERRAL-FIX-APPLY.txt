@@ -1,0 +1,22 @@
+ZYROX ARENA - Referral Fix
+
+Replace these files in your repository:
+1. server/index.js
+2. expo-app/App.js
+3. expo-app/app.json
+
+Then:
+- Commit/push the changes to GitHub so Render redeploys server/index.js.
+- Build a NEW Android APK from expo-app. The new APK is required for the zyroxarena:// deep link scheme to be registered.
+- Do NOT reset the database.
+
+What changed:
+- Unique User ID and referral code generation.
+- Referral API now returns the public User ID.
+- Referral screen displays/copies User ID and Referral Code; sharing includes both.
+- App deep-link scheme registered as zyroxarena.
+- 1% commission from small entry fees accumulates fractionally until a whole BDT can be credited to the wallet.
+
+Checks:
+- npm run check: PASS
+- npm test: PASS; live PostgreSQL integration test skipped because TEST_DATABASE_URL was not supplied.
