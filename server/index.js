@@ -122,10 +122,26 @@ async function start(){
     s.json({period,rows:rows.map((x,i)=>({...x,rank:i+1})),my_rank:mine<0?null:mine+1});
   }));
   app.get('/api/games',wrap(async(q,s)=>s.json(await db.many('SELECT g.id,g.name,g.active,m.id mode_id,m.name mode,m.image_url,m.is_free FROM games g LEFT JOIN modes m ON m.game_id=g.id AND m.active=TRUE WHERE g.active=TRUE ORDER BY g.id,m.id'))));
-  app.get('/api/home-content',wrap(async(q,s)=>s.json({videos:await db.many('SELECT id,title,youtube_url FROM home_videos WHERE active=TRUE ORDER BY sort_order,id DESC'),modes:await db.many('SELECT m.id,m.name,m.image_url,m.is_free,g.name game FROM modes m JOIN games g ON g.id=m.game_id WHERE m.active=TRUE AND g.active=TRUE ORDER BY g.id,m.id')})));
+  app.get('/api/home-content',wrap(async(q,s)=>s.json({banners:await db.many('SELECT id,title,image_url,target_url FROM home_banners WHERE active=TRUE ORDER BY sort_order,id DESC'),videos:await db.many('SELECT id,title,youtube_url FROM home_videos WHERE active=TRUE ORDER BY sort_order,id DESC'),modes:await db.many('SELECT m.id,m.name,m.image_url,m.is_free,g.name game FROM modes m JOIN games g ON g.id=m.game_id WHERE m.active=TRUE AND g.active=TRUE ORDER BY g.id,m.id')})));
 
   app.use('/api/admin',auth,admin);
   app.get('/api/admin/home-content',wrap(async(q,s)=>s.json(await db.many('SELECT * FROM home_videos ORDER BY sort_order,id DESC'))));
+  app.get('/api/admin/home-banners',wrap(async(q,s)=>s.json(await db.many('SELECT * FROM home_banners ORDER BY sort_order,id DESC'))));
+  const isValidHttpUrl=value=>{try{const u=new URL(String(value||''));return u.protocol==='https:'||u.protocol==='http:'}catch{return false}};
+  app.post('/api/admin/home-banners',wrap(async(q,s)=>{
+    const title=String(q.body.title||'').trim(),imageUrl=String(q.body.image_url||'').trim(),targetUrl=String(q.body.target_url||'').trim();
+    if(!title||!isValidHttpUrl(imageUrl)||!isValidHttpUrl(targetUrl))throw Object.assign(new Error('Title, valid image URL and destination link are required'),{status:400});
+    const x=await db.one('INSERT INTO home_banners(title,image_url,target_url,sort_order) VALUES(?,?,?,?) RETURNING id',[title,imageUrl,targetUrl,Number(q.body.sort_order)||0]);s.status(201).json({id:x.id});
+  }));
+  app.patch('/api/admin/home-banners/:id',wrap(async(q,s)=>{
+    const fields=['title','image_url','target_url','active','sort_order'].filter(k=>q.body[k]!==undefined);if(!fields.length)throw new Error('No fields');
+    if(q.body.image_url!==undefined&&!isValidHttpUrl(q.body.image_url))throw new Error('Invalid image URL');
+    if(q.body.target_url!==undefined&&!isValidHttpUrl(q.body.target_url))throw new Error('Invalid destination URL');
+    if(q.body.title!==undefined&&!String(q.body.title).trim())throw new Error('Banner title is required');
+    const values=fields.map(k=>k==='active'?!!q.body[k]:k==='title'?String(q.body[k]).trim():q.body[k]);values.push(integer(q.params.id,'ID',1));
+    await db.exec(`UPDATE home_banners SET ${fields.map((k,i)=>`${k}=$${i+1}`).join(',')} WHERE id=$${values.length}`,values);s.json({ok:true});
+  }));
+  app.delete('/api/admin/home-banners/:id',wrap(async(q,s)=>{await db.exec('DELETE FROM home_banners WHERE id=?',[integer(q.params.id,'ID',1)]);s.json({ok:true});}));
   const isValidYouTubeVideoUrl=value=>{try{const u=new URL(String(value||''));if(u.protocol!=='https:')return false;const host=u.hostname.toLowerCase();if(!['youtube.com','www.youtube.com','m.youtube.com','youtu.be','www.youtu.be'].includes(host))return false;const id=(host.endsWith('youtu.be')?u.pathname.split('/').filter(Boolean)[0]:(u.pathname==='/watch'?u.searchParams.get('v'):u.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]{11})(?:\/|$)/i)?.[1]));return /^[\w-]{11}$/.test(id||'')}catch{return false}};
   app.post('/api/admin/home-videos',wrap(async(q,s)=>{
     const title=String(q.body.title||'').trim(),url=String(q.body.youtube_url||'').trim();

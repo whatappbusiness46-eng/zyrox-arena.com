@@ -82,6 +82,17 @@ async function init() {
       active BOOLEAN NOT NULL DEFAULT TRUE, sort_order INTEGER NOT NULL DEFAULT 0,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    CREATE TABLE IF NOT EXISTS home_banners (
+      id BIGSERIAL PRIMARY KEY, title TEXT NOT NULL, image_url TEXT NOT NULL,
+      target_url TEXT NOT NULL, active BOOLEAN NOT NULL DEFAULT TRUE,
+      sort_order INTEGER NOT NULL DEFAULT 0, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS idx_home_banners_active_order ON home_banners(active, sort_order, id);
+    INSERT INTO home_banners(title,image_url,target_url,active,sort_order)
+    SELECT 'ZYROX ARENA Telegram Channel',
+      'https://raw.githubusercontent.com/whatappbusiness46-eng/RIFAT-TOURNAMENT-APP/main/expo-app/assets/zyrox-telegram-banner.jpg',
+      'https://t.me/ZYROX_ARENA_BD', TRUE, 0
+    WHERE NOT EXISTS (SELECT 1 FROM home_banners WHERE title='ZYROX ARENA Telegram Channel');
     CREATE TABLE IF NOT EXISTS matches (
       id BIGSERIAL PRIMARY KEY, game_id BIGINT REFERENCES games(id), mode_id BIGINT REFERENCES modes(id),
       title TEXT NOT NULL, entry_fee BIGINT NOT NULL DEFAULT 0 CHECK(entry_fee >= 0),
