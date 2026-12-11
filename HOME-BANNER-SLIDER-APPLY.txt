@@ -1,0 +1,29 @@
+ZYROX ARENA — HOME BANNER SLIDER UPDATE
+
+WHAT WAS ADDED
+- Home Screen banner carousel with automatic slide every 4 seconds.
+- Every banner image is clickable and opens its own destination URL.
+- Supports Telegram, YouTube, and website destination links (HTTP/HTTPS).
+- Developer Panel > Home Banners: add, edit, hide/show, delete, and set display order.
+- Existing Home Videos and other app features are retained.
+
+HOW TO APPLY
+1. Replace the project files with the contents of this updated source ZIP (or copy the changed files while preserving folder paths).
+2. Push the updated project to GitHub so Render deploys the new backend.
+3. Wait for Render deployment to finish and confirm the service is healthy.
+4. Build a new Android APK from expo-app, then install it to see the new Home Screen banner feature.
+
+HOW TO ADD A BANNER
+1. Log in with the admin account and open Developer.
+2. Select Home Banners > Add Home Banner.
+3. Enter a title.
+4. Enter a publicly accessible image URL (HTTPS recommended).
+5. Enter the destination URL, e.g. https://t.me/yourgroup or a YouTube/video/website URL.
+6. Set Display Order (0 appears first) and Confirm.
+7. Use Edit to change the image/link later; Hide/Show and Delete are also available.
+
+IMPORTANT
+- This version uses public image URLs; it does not upload image files from the phone gallery.
+- Each banner's destination link is opened when the user taps its image.
+- The database table is created automatically by the existing server startup migration. Do not reset the database.
+- Syntax/static checks passed. A live PostgreSQL integration test was not run because no test database credentials were supplied.

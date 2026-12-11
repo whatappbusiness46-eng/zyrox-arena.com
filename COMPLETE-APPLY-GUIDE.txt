@@ -60,3 +60,23 @@ This ZIP cannot publish files to GitHub, access your Supabase database, upload y
 change GitHub Pages settings, or submit Google Search Console on your behalf. Those require
 your GitHub account actions and the secrets/APK asset. The workflow is prepared for GitHub
 Actions; it has not been run and no live data has been changed.
+
+
+HOME BANNER / TELEGRAM SLIDER (ADDED)
+------------------------------------
+The first Home Banner is preconfigured as:
+Title: ZYROX ARENA Telegram Channel
+Destination: https://t.me/ZYROX_ARENA_BD
+Image file: expo-app/assets/zyrox-telegram-banner.jpg
+Public image URL used by the backend:
+https://raw.githubusercontent.com/whatappbusiness46-eng/RIFAT-TOURNAMENT-APP/main/expo-app/assets/zyrox-telegram-banner.jpg
+
+IMPORTANT DEPLOY ORDER:
+1. Commit/push the complete project including expo-app/assets/zyrox-telegram-banner.jpg to the GitHub repository's main branch.
+2. Confirm this image URL opens in Chrome before deploying the backend.
+3. Deploy the updated server/db.js to Render. On startup, it inserts the Telegram banner only if a banner with this title does not already exist. It does NOT reset or delete existing banners.
+4. In the app Developer tab, open Home Banners. The preconfigured Telegram banner can be edited, hidden/shown, reordered or deleted.
+5. To add another banner, choose + ADD HOME BANNER and enter a public HTTPS image URL plus its destination URL. The banner image itself is not uploaded from the phone gallery in this version.
+6. Home Screen banners auto-slide every 4 seconds. Tapping a banner opens its own destination link.
+
+Telegram destination is already set to https://t.me/ZYROX_ARENA_BD.

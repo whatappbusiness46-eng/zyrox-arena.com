@@ -1,0 +1,9 @@
+ZYROX ARENA - Combined Source Update
+
+এই ZIP-এ Telegram Home Banner Slider (আগের সেট করা t.me/ZYROX_ARENA_BD link সহ) এবং White Match Card UI একত্র করা হয়েছে। Match card-এর ভিতরের panel সাদা; app-এর বাইরের dark background অপরিবর্তিত।
+
+ফাইল: expo-app/App.js, server/index.js, expo-app/assets/zyrox-telegram-banner.jpg এবং অন্যান্য সম্পূর্ণ project files।
+
+GitHub-এ সম্পূর্ণ project replace/push করার আগে backup রাখুন। Render deploy এবং APK rebuild প্রয়োজন। Database reset করবেন না।
+
+নোট: Deposit/withdraw real-money payment processing, wallet transfer বা payment account collection এই প্যাকেজে যোগ করা হয়নি।
