@@ -1,0 +1,17 @@
+ZYROX ARENA - COMBINED UPDATE NOTES
+
+Included updates:
+1. Referral code format: Z + public User ID (for newly registered users and generated admin account).
+2. Daily public match/results feed: completed matches are shown only on their scheduled match date in Asia/Dhaka time. Upcoming/live matches remain visible. Database rows are not automatically deleted at midnight.
+3. Daily auto-match workflow: GitHub Actions runs at 00:10 Bangladesh time (18:10 UTC). It creates one match from the latest match template only when auto_match_enabled is not false, there are no upcoming/live matches, and a batch has not already been created for the current Bangladesh date.
+4. Admin Settings includes auto_match_enabled (true/false).
+5. Sequential match_number field is added for automatically created matches.
+6. Admin > Results Database shows number of matches with saved results and total individual result rows. "Delete oldest 50" removes result rows from up to the 50 oldest matches with results. It does not delete match records, player join history, wallet transactions, or payouts.
+7. Existing result records remain in PostgreSQL until an admin explicitly deletes them.
+
+Important:
+- Deploy the updated server and Expo app to use the changes.
+- Set DATABASE_URL in GitHub repository Actions secrets for the scheduled workflow.
+- The first auto-match run uses the latest match as its template. Confirm that the latest match has the desired title, fee, prize, rules, mode, and player limit.
+- Auto match generation has not been tested against your live database. Take a database backup before using the delete-results action.
+- The results cleanup action is permanent and cannot be undone without a database backup.
