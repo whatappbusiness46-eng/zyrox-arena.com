@@ -102,7 +102,7 @@ async function init() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), rules TEXT NOT NULL DEFAULT '',
       prize_mode TEXT NOT NULL DEFAULT 'fixed', platform_fee_percent NUMERIC(5,2) NOT NULL DEFAULT 0,
       kill_reward BIGINT NOT NULL DEFAULT 0, prize_split_json TEXT NOT NULL DEFAULT '[50,30,20]',
-      refund_on_cancel BOOLEAN NOT NULL DEFAULT TRUE, payouts_published BOOLEAN NOT NULL DEFAULT FALSE
+      refund_on_cancel BOOLEAN NOT NULL DEFAULT TRUE, payouts_published BOOLEAN NOT NULL DEFAULT FALSE, match_number BIGINT
     );
     CREATE TABLE IF NOT EXISTS match_players (
       id BIGSERIAL PRIMARY KEY, match_id BIGINT REFERENCES matches(id) ON DELETE CASCADE,
@@ -147,7 +147,7 @@ async function init() {
     CREATE INDEX IF NOT EXISTS idx_referral_earnings_referrer ON referral_earnings(referrer_id, created_at DESC);
   `);
 
-  await pool.query(`ALTER TABLE wallets ADD COLUMN IF NOT EXISTS winning_balance BIGINT NOT NULL DEFAULT 0 CHECK (winning_balance >= 0); ALTER TABLE match_players ADD COLUMN IF NOT EXISTS game_name_1 TEXT NOT NULL DEFAULT ''; ALTER TABLE match_players ADD COLUMN IF NOT EXISTS game_name_2 TEXT NOT NULL DEFAULT ''; ALTER TABLE match_players ADD COLUMN IF NOT EXISTS team_number INTEGER; ALTER TABLE transactions ADD COLUMN IF NOT EXISTS sender_number TEXT NOT NULL DEFAULT ''; ALTER TABLE transactions ADD COLUMN IF NOT EXISTS balance_source TEXT NOT NULL DEFAULT 'deposit';`);
+  await pool.query(`ALTER TABLE matches ADD COLUMN IF NOT EXISTS match_number BIGINT; ALTER TABLE wallets ADD COLUMN IF NOT EXISTS winning_balance BIGINT NOT NULL DEFAULT 0 CHECK (winning_balance >= 0); ALTER TABLE match_players ADD COLUMN IF NOT EXISTS game_name_1 TEXT NOT NULL DEFAULT ''; ALTER TABLE match_players ADD COLUMN IF NOT EXISTS game_name_2 TEXT NOT NULL DEFAULT ''; ALTER TABLE match_players ADD COLUMN IF NOT EXISTS team_number INTEGER; ALTER TABLE transactions ADD COLUMN IF NOT EXISTS sender_number TEXT NOT NULL DEFAULT ''; ALTER TABLE transactions ADD COLUMN IF NOT EXISTS balance_source TEXT NOT NULL DEFAULT 'deposit';`);
 
   const games = [
     ['Ludo', ['Classic','Quick','Tournament']],
@@ -165,7 +165,7 @@ async function init() {
     ['app_name','ZYROX ARENA'],['support_contact','@bdsupportzyrox01'],
     ['payment_method','1. Nagad / 2. bKash'],['payment_account','1. 01730649062 / 2. 01742166737'],
     ['deposit_instructions','Send payment manually and submit your transaction reference. Admin approval is required.'],
-    ['withdrawal_minimum','50'],['referral_enabled','true'],['referral_commission_percent','1'],['referral_bonus','0']
+    ['withdrawal_minimum','50'],['referral_enabled','true'],['referral_commission_percent','1'],['referral_bonus','0'],['auto_match_enabled','true']
   ];
   for (const [key,value] of defaults) await exec('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO NOTHING',[key,value]);
 
@@ -180,7 +180,7 @@ async function init() {
     await exec('UPDATE users SET public_id=? WHERE id=?',[publicId,u.id]);
   }
   const noReferral = await many("SELECT id FROM users WHERE referral_code IS NULL OR referral_code=''");
-  for (const u of noReferral) await exec('UPDATE users SET referral_code=? WHERE id=?',['Z'+String(u.id).padStart(7,'0'),u.id]);
+  for (const u of noReferral) await exec('UPDATE users SET referral_code=? WHERE id=?',['Z'+String((await one('SELECT public_id FROM users WHERE id=?',[u.id])).public_id),u.id]);
 }
 
 module.exports = { pool, one, many, exec, transaction, init };

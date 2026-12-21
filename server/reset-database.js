@@ -72,8 +72,7 @@ async function resetDatabase() {
       100000 + Math.floor(Math.random() * 900000)
     );
 
-    const referralCode =
-      'ZADMIN' + Date.now().toString(36).toUpperCase();
+    const referralCode = 'Z' + publicId;
 
     await db.transaction(async tx => {
       const existing = await tx.one(

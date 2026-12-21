@@ -33,8 +33,9 @@ async function start(){
       if(password.length<12)throw new Error('Set ADMIN_EMAIL and ADMIN_PASSWORD (at least 12 characters) before first startup');
       await db.transaction(async tx=>{
         const hash=await bcrypt.hash(password,12);
+        const publicId=String(100000+Math.floor(Math.random()*900000));
         const u=await tx.one("INSERT INTO users(name,email,password_hash,role,referral_code,public_id) VALUES(?,?,?,'admin',?,?) RETURNING id",
-          [process.env.ADMIN_NAME||'Administrator',adminEmail,hash,'ZADMIN'+Date.now().toString(36).toUpperCase(),String(100000+Math.floor(Math.random()*900000))]);
+          [process.env.ADMIN_NAME||'Administrator',adminEmail,hash,'Z'+publicId,publicId]);
         await tx.exec('INSERT INTO wallets(user_id,balance) VALUES(?,0)',[u.id]);
       });
     }
@@ -65,7 +66,7 @@ async function start(){
       let publicId='',code='';
       for(let attempt=0;attempt<20;attempt++){
         publicId=String(crypto.randomInt(100000,1000000));
-        code='Z'+crypto.randomBytes(4).toString('hex').toUpperCase();
+        code='Z'+publicId;
         if(!(await tx.one('SELECT id FROM users WHERE public_id=? OR referral_code=?',[publicId,code])))break;
         publicId='';code='';
       }
@@ -162,7 +163,7 @@ async function start(){
   app.get('/api/matches',wrap(async(q,s)=>{
     const rows=await db.many(`SELECT m.*,CASE WHEN m.status='upcoming' AND m.starts_at<=NOW() THEN 'live' ELSE m.status END AS status,g.name game,mo.name mode,(SELECT COUNT(*)::int FROM match_players p WHERE p.match_id=m.id) joined
       FROM matches m JOIN games g ON g.id=m.game_id JOIN modes mo ON mo.id=m.mode_id
-      WHERE m.status IN ('upcoming','live','completed') ORDER BY m.starts_at`);
+      WHERE m.status IN ('upcoming','live') OR (m.status='completed' AND (m.starts_at AT TIME ZONE 'Asia/Dhaka')::date=(NOW() AT TIME ZONE 'Asia/Dhaka')::date) ORDER BY m.starts_at`);
     s.json(rows.map(m=>({...m,room_password:undefined,room_id:undefined})));
   }));
   app.get('/api/matches/:id',auth,wrap(async(q,s)=>{
@@ -463,9 +464,28 @@ async function start(){
   app.get('/api/admin/rules',wrap(async(q,s)=>s.json(await db.one('SELECT content FROM rules WHERE id=1'))));
   app.put('/api/admin/rules',wrap(async(q,s)=>{await db.exec('UPDATE rules SET content=? WHERE id=1',[String(q.body.content||'')]);s.json({ok:true});}));
   app.get('/api/admin/referrals',wrap(async(q,s)=>s.json(await db.many('SELECT re.*,a.name referrer_name,b.name referred_name FROM referral_earnings re JOIN users a ON a.id=re.referrer_id JOIN users b ON b.id=re.referred_user_id ORDER BY re.id DESC LIMIT 200'))));
+  // Result archive management: keep match rows, delete only result records for the oldest 50 result-bearing matches.
+  app.get('/api/admin/results-retention',wrap(async(q,s)=>{
+    const stats=await db.one(`SELECT COUNT(DISTINCT match_id)::int AS matches_with_results,COUNT(*)::int AS result_rows FROM results`);
+    s.json(stats||{matches_with_results:0,result_rows:0});
+  }));
+  app.delete('/api/admin/results-retention',wrap(async(q,s)=>{
+    const limit=Math.min(50,Math.max(1,integer(q.body?.limit||50,'Limit',1)));
+    const deleted=await db.transaction(async tx=>{
+      const rows=await tx.many(`WITH oldest AS (
+        SELECT m.id FROM matches m WHERE EXISTS(SELECT 1 FROM results r WHERE r.match_id=m.id)
+        ORDER BY m.starts_at ASC,m.id ASC LIMIT ?
+      ), removed AS (
+        DELETE FROM results r USING oldest o WHERE r.match_id=o.id RETURNING r.id
+      ) SELECT COUNT(*)::int AS deleted_rows FROM removed`,[limit]);
+      return rows[0]?.deleted_rows||0;
+    });
+    const remaining=await db.one(`SELECT COUNT(DISTINCT match_id)::int AS matches_with_results,COUNT(*)::int AS result_rows FROM results`);
+    s.json({ok:true,deleted_rows:deleted,remaining});
+  }));
   app.get('/api/admin/settings',wrap(async(q,s)=>s.json(Object.fromEntries((await db.many('SELECT key,value FROM settings')).map(x=>[x.key,x.value])))));
   app.put('/api/admin/settings',wrap(async(q,s)=>{
-    const allowed=['app_name','support_contact','deposit_instructions','withdrawal_minimum','payment_method','payment_account','referral_enabled','referral_commission_percent','referral_bonus'];
+    const allowed=['app_name','support_contact','deposit_instructions','withdrawal_minimum','payment_method','payment_account','referral_enabled','referral_commission_percent','referral_bonus','auto_match_enabled'];
     await db.transaction(async tx=>{for(const [k,v] of Object.entries(q.body))if(allowed.includes(k)){
       if(k==='referral_commission_percent'&&(!Number.isFinite(Number(v))||Number(v)<0||Number(v)>50))throw new Error('Referral commission must be between 0 and 50 percent');
       await tx.exec('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value',[k,String(v)]);
