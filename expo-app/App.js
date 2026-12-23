@@ -20,7 +20,7 @@ const MODE_ART={
 const GAME_ART={Ludo:require('./assets/ludo-icon.png'),'PUBG/BGMI':require('./assets/pubg-bgmi-icon.png'),'Free Fire':require('./assets/free-fire-icon.png'),Other:require('./assets/more-games-icon.png')};
 const C={bg:'#07111f',panel:'#101d30',panel2:'#172943',cyan:'#00d5e9',muted:'#91a5bb',white:'#f4f8ff',green:'#15c784',red:'#ff657a',yellow:'#ffc857'};
 const API=String(Constants.expoConfig?.extra?.apiUrl||'https://zyrox-arena-com-1.onrender.com').replace(/\/$/,'');
-const PUBLIC_SITE_URL='https://whatappbusiness46-eng.github.io/zyrox-arena.comnew/';
+const PUBLIC_SITE_URL='https://zyroxarena.site.je/';
 const parseDepositAccounts=value=>{
  const raw=String(value||'');
  const numbers=raw.match(/01[3-9]\d{8}/g)||[];
