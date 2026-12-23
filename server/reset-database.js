@@ -41,30 +41,31 @@ async function resetDatabase() {
     console.log('Database connected. Starting full reset...');
 
     await db.transaction(async tx => {
+      // Clear only the requested account activity records.
+      // Match schedules, slots/joins, results, users and match settings remain.
       await tx.exec(`
         TRUNCATE TABLE
           referral_earnings,
-          results,
           notifications,
-          transactions,
-          match_players,
-          matches,
-          wallets,
-          users,
-          home_videos,
-          rules,
-          settings,
-          modes,
-          games
+          transactions
         RESTART IDENTITY CASCADE
       `);
+
+      // Keep every wallet row but reset both balances to zero.
+      await tx.exec(`
+        UPDATE wallets
+        SET balance=0, winning_balance=0
+      `);
+
+      // Replace old home banners with the new repository destination.
+      await tx.exec('TRUNCATE TABLE home_banners RESTART IDENTITY CASCADE');
     });
 
-    console.log('Old database records removed.');
+    console.log('Wallet balances reset; deposit/withdraw/transaction history, referral earnings and notifications cleared.');
+    console.log('Existing matches, slots, results, users and other settings preserved.');
 
+    // Reinsert the new default banner and ensure missing defaults exist.
     await db.init();
-
-    console.log('Default games, modes, rules and settings recreated.');
 
     const passwordHash = await bcrypt.hash(adminPassword, 12);
 
@@ -75,35 +76,33 @@ async function resetDatabase() {
     const referralCode = 'Z' + publicId;
 
     await db.transaction(async tx => {
-      const existing = await tx.one(
+      let admin = await tx.one(
         'SELECT id FROM users WHERE lower(email)=?',
         [adminEmail]
       );
 
-      if (existing) {
-        throw new Error(
-          'Admin email already exists after reset. Check database state.'
+      if (admin) {
+        await tx.exec(
+          `UPDATE users
+           SET name=?, password_hash=?, role='admin', active=TRUE
+           WHERE id=?`,
+          [adminName, passwordHash, admin.id]
+        );
+      } else {
+        admin = await tx.one(
+          `INSERT INTO users
+            (name, email, password_hash, role, active, referral_code, public_id)
+           VALUES (?, ?, ?, 'admin', TRUE, ?, ?)
+           RETURNING id`,
+          [adminName, adminEmail, passwordHash, referralCode, publicId]
         );
       }
 
-      const admin = await tx.one(
-        `INSERT INTO users
-          (name, email, password_hash, role, active, referral_code, public_id)
-         VALUES (?, ?, ?, 'admin', TRUE, ?, ?)
-         RETURNING id`,
-        [
-          adminName,
-          adminEmail,
-          passwordHash,
-          referralCode,
-          publicId
-        ]
-      );
-
       await tx.exec(
-        `INSERT INTO wallets
-          (user_id, balance, winning_balance)
-         VALUES (?, 0, 0)`,
+        `INSERT INTO wallets(user_id, balance, winning_balance)
+         VALUES (?, 0, 0)
+         ON CONFLICT(user_id) DO UPDATE
+         SET balance=0, winning_balance=0`,
         [admin.id]
       );
     });
@@ -145,8 +144,10 @@ async function resetDatabase() {
     console.log('Admin account: CREATED');
     console.log('Admin role: VERIFIED');
     console.log('Admin wallet: CREATED');
-    console.log('Games:', gameCount.total);
-    console.log('Modes:', modeCount.total);
+    console.log('Games preserved:', gameCount.total);
+    console.log('Modes preserved:', modeCount.total);
+    console.log('Match players and results: PRESERVED');
+    console.log('All wallets: RESET TO ZERO');
     console.log('Default rules: RESTORED');
     console.log('Default settings: RESTORED');
     console.log('------------------------------------');

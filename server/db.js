@@ -90,8 +90,8 @@ async function init() {
     CREATE INDEX IF NOT EXISTS idx_home_banners_active_order ON home_banners(active, sort_order, id);
     INSERT INTO home_banners(title,image_url,target_url,active,sort_order)
     SELECT 'ZYROX ARENA Telegram Channel',
-      'https://raw.githubusercontent.com/whatappbusiness46-eng/RIFAT-TOURNAMENT-APP/main/expo-app/assets/zyrox-telegram-banner.jpg',
-      'https://t.me/ZYROX_ARENA_BD', TRUE, 0
+      'https://raw.githubusercontent.com/whatappbusiness46-eng/zyrox-arena.comnew/main/expo-app/assets/zyrox-telegram-banner.jpg',
+      'https://github.com/whatappbusiness46-eng/zyrox-arena.comnew', TRUE, 0
     WHERE NOT EXISTS (SELECT 1 FROM home_banners WHERE title='ZYROX ARENA Telegram Channel');
     CREATE TABLE IF NOT EXISTS matches (
       id BIGSERIAL PRIMARY KEY, game_id BIGINT REFERENCES games(id), mode_id BIGINT REFERENCES modes(id),

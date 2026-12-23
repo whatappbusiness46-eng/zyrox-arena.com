@@ -59,14 +59,20 @@ async function start(){
     const duplicate=await db.one(rawEmail&&phone?'SELECT id FROM users WHERE email=? OR phone=?':rawEmail?'SELECT id FROM users WHERE email=?':'SELECT id FROM users WHERE phone=?',rawEmail&&phone?[email,phone]:[rawEmail?email:phone]);
     if(duplicate)throw Object.assign(new Error('This email or phone number is already registered'),{status:409});
     const refCode=String(q.body.referral_code||'').trim().toUpperCase();
-    const referrer=refCode?await db.one('SELECT id FROM users WHERE referral_code=? AND active=TRUE',[refCode]):null;
+    // Accept the public share format ZY + six-digit public UID and legacy stored codes.
+    let referrer=null;
+    if(/^ZY[0-9]{6}$/.test(refCode)){
+      referrer=await db.one('SELECT id FROM users WHERE public_id=? AND active=TRUE',[refCode.slice(2)]);
+    }else if(refCode){
+      referrer=await db.one('SELECT id FROM users WHERE referral_code=? AND active=TRUE',[refCode]);
+    }
     if(refCode&&!referrer)throw new Error('Invalid referral code');
     const hash=await bcrypt.hash(password,12);
     const u=await db.transaction(async tx=>{
       let publicId='',code='';
       for(let attempt=0;attempt<20;attempt++){
         publicId=String(crypto.randomInt(100000,1000000));
-        code='Z'+publicId;
+        code='ZY'+publicId;
         if(!(await tx.one('SELECT id FROM users WHERE public_id=? OR referral_code=?',[publicId,code])))break;
         publicId='';code='';
       }
@@ -110,7 +116,7 @@ async function start(){
       db.one("SELECT COALESCE(SUM(amount),0)::bigint earned FROM referral_earnings WHERE referrer_id=? AND status='credited' AND created_at>=date_trunc('month',NOW())",[q.user.id]),
       db.many('SELECT re.amount,re.created_at,re.match_id,u.name FROM referral_earnings re JOIN users u ON u.id=re.referred_user_id WHERE re.referrer_id=? ORDER BY re.id DESC LIMIT 30',[q.user.id])
     ]);
-    s.json({user_id:u.public_id||String(q.user.id),code:u.referral_code,referrals:totals.referrals,earned:totals.earned,monthly_earned:monthly.earned,
+    s.json({user_id:u.public_id||String(q.user.id),code:u.public_id?`ZY${u.public_id}`:u.referral_code,referrals:totals.referrals,earned:totals.earned,monthly_earned:monthly.earned,
       commission_percent:Number(await setting('referral_commission_percent')||1),enabled:(await setting('referral_enabled'))!=='false',recent});
   }));
   app.get('/api/referrals/leaderboard',auth,wrap(async(q,s)=>{
