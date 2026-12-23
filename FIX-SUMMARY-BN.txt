@@ -1,0 +1,57 @@
+ZYROX ARENA — FIX SUMMARY (2026-12-24)
+
+যা পরিবর্তন করা হয়েছে
+1. Referral code format: নতুন অ্যাকাউন্টের code এখন ZY + 6-digit public UID (উদাহরণ: ZY123456)।
+2. Referral attribution: registration endpoint ZY123456 থেকে public_id দিয়ে referrer খুঁজে নেয়।
+3. Backward compatibility: পুরোনো Z123456 referral code দিয়েও registration চলবে।
+4. Referral API: /api/referrals/me এখন ZY + public_id share code দেয়।
+5. Referral link: app থেকে copy/share করলে এই exact GitHub Pages URL তৈরি হয়:
+   https://whatappbusiness46-eng.github.io/zyrox-arena.comnew/?ref=ZY123456
+6. UID copy: Player Profile-এর UID-তে tap করলে copy হয়।
+7. Admin player list: player UID-তে tap করলে copy হয়।
+8. GitHub Pages: ?ref=ZY123456 থাকলে referral code দেখায় এবং Copy referral code button দেয়।
+9. Project URL cleanup: docs canonical/OG/source/release links, sitemap, robots এবং server fallback asset URL-এ পুরোনো RIFAT-TOURNAMENT-APP URL-গুলো নতুন repository URL দিয়ে বদলানো হয়েছে।
+
+যা ইচ্ছাকৃতভাবে অপরিবর্তিত
+- Admin referral_enabled setting
+- Admin referral_commission_percent setting
+- Admin referral_bonus setting
+- Referral commission ledger/credit calculation
+- Match completion-এর পর commission credit করার নিয়ম
+- Wallet/payment/match reward logic
+
+যাচাই
+- node --check server/index.js: PASS
+- node --check server/db.js: PASS
+- Expo App.js JSX/JavaScript parse: PASS
+- Expo static asset references: PASS (19 references)
+- npm test: 1 test SKIPPED, কারণ TEST_DATABASE_URL (disposable PostgreSQL/Supabase test DB) দেওয়া নেই।
+- Android EAS build, live Render API + live database end-to-end referral test করা হয়নি।
+
+সতর্কতা
+- Referral share URL GitHub Pages-এ code দেখায়/copy করতে দেয়। ব্যবহারকারী app-এ registration করার সময় Referral code field-এ code দিতে পারবেন।
+- Existing deployed backend-এ পরিবর্তন কার্যকর করতে server/index.js deploy করতে হবে।
+- App পরিবর্তন কার্যকর করতে নতুন Android build তৈরি করে প্রকাশ করতে হবে।
+
+
+ZYROX ARENA RESET SCOPE
+=======================
+Reset only:
+- All wallet balances become zero (wallet rows are retained).
+- Deposit, withdrawal and other transaction history is deleted.
+- Referral earnings are deleted.
+- Notifications are deleted.
+- Old home banners are deleted and replaced by a new default banner pointing to
+  https://github.com/whatappbusiness46-eng/zyrox-arena.comnew
+
+Preserved:
+- All users and their IDs.
+- All matches, match slots/joins, results, match rules, fees, prizes and schedule.
+- Games, modes and other settings.
+- Home videos and other data not listed in the reset scope.
+
+Backend API URL:
+https://zyrox-arena-com-1.onrender.com
+
+The reset is destructive for the listed financial history. Back up the database
+before running the GitHub Actions workflow.

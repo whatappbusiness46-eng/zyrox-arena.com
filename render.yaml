@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: rifat-tournament-app
+    name: zyrox-arena-com-1
     runtime: node
     plan: free
     buildCommand: npm install --omit=dev

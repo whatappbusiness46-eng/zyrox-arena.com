@@ -19,10 +19,10 @@ C. Commit all files at the exact paths above.
 D. Open Actions > "ZYROX ARENA - Full database reset and tournament setup".
 E. Run workflow, type YES, then confirm.
 
-WARNING: The workflow permanently deletes all app users, wallet balances, deposits,
-withdrawals, transactions, match joins, matches, results, notifications, home videos,
-rules and settings. It recreates default settings and the admin account, then seeds
-200 matches. Do not run unless you accept permanent data loss. Never run the old
+WARNING: The workflow permanently deletes app users, wallet balances, deposits, withdrawals,
+transactions, match joins, results, notifications, home videos, rules and settings.
+It PRESERVES the existing matches, games and modes, then recreates default settings
+and the admin account. Existing match schedules are not deleted or reseeded. Do not run unless you accept permanent data loss. Never run the old
 "Seed ZYROX ARENA tournaments" workflow after this; this workflow already seeds.
 
 MATCH SETUP
@@ -44,10 +44,10 @@ GITHUB PAGES
 - The page files are under docs/. In repository Settings > Pages, set Deploy from a branch,
   branch main, folder /docs, then Save (if this is not already configured).
 - After publish, test:
-  https://whatappbusiness46-eng.github.io/RIFAT-TOURNAMENT-APP/
+  https://whatappbusiness46-eng.github.io/zyrox-arena.comnew/
 - Google indexing is not instant or guaranteed. Add the site in Google Search Console,
   verify ownership, submit:
-  https://whatappbusiness46-eng.github.io/RIFAT-TOURNAMENT-APP/sitemap.xml
+  https://whatappbusiness46-eng.github.io/zyrox-arena.comnew/sitemap.xml
   then request indexing for the homepage.
 
 PLAY PROTECT
@@ -69,7 +69,7 @@ Title: ZYROX ARENA Telegram Channel
 Destination: https://t.me/ZYROX_ARENA_BD
 Image file: expo-app/assets/zyrox-telegram-banner.jpg
 Public image URL used by the backend:
-https://raw.githubusercontent.com/whatappbusiness46-eng/RIFAT-TOURNAMENT-APP/main/expo-app/assets/zyrox-telegram-banner.jpg
+https://raw.githubusercontent.com/whatappbusiness46-eng/zyrox-arena.comnew/main/expo-app/assets/zyrox-telegram-banner.jpg
 
 IMPORTANT DEPLOY ORDER:
 1. Commit/push the complete project including expo-app/assets/zyrox-telegram-banner.jpg to the GitHub repository's main branch.
@@ -80,3 +80,26 @@ IMPORTANT DEPLOY ORDER:
 6. Home Screen banners auto-slide every 4 seconds. Tapping a banner opens its own destination link.
 
 Telegram destination is already set to https://t.me/ZYROX_ARENA_BD.
+
+
+ZYROX ARENA RESET SCOPE
+=======================
+Reset only:
+- All wallet balances become zero (wallet rows are retained).
+- Deposit, withdrawal and other transaction history is deleted.
+- Referral earnings are deleted.
+- Notifications are deleted.
+- Old home banners are deleted and replaced by a new default banner pointing to
+  https://github.com/whatappbusiness46-eng/zyrox-arena.comnew
+
+Preserved:
+- All users and their IDs.
+- All matches, match slots/joins, results, match rules, fees, prizes and schedule.
+- Games, modes and other settings.
+- Home videos and other data not listed in the reset scope.
+
+Backend API URL:
+https://zyrox-arena-com-1.onrender.com
+
+The reset is destructive for the listed financial history. Back up the database
+before running the GitHub Actions workflow.

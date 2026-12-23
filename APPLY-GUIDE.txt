@@ -23,3 +23,26 @@ Do not run the seed workflow twice. The seeder skips if it detects existing `ZYR
 
 ## Preserved tournament settings
 The original entry fees, prize pools, player limits, kill rewards, and prize splits are preserved. Only ordering is changed so equal entry fees are adjacent. If a fee has an odd number of matches, seeding stops rather than changing any fee.
+
+
+ZYROX ARENA RESET SCOPE
+=======================
+Reset only:
+- All wallet balances become zero (wallet rows are retained).
+- Deposit, withdrawal and other transaction history is deleted.
+- Referral earnings are deleted.
+- Notifications are deleted.
+- Old home banners are deleted and replaced by a new default banner pointing to
+  https://github.com/whatappbusiness46-eng/zyrox-arena.comnew
+
+Preserved:
+- All users and their IDs.
+- All matches, match slots/joins, results, match rules, fees, prizes and schedule.
+- Games, modes and other settings.
+- Home videos and other data not listed in the reset scope.
+
+Backend API URL:
+https://zyrox-arena-com-1.onrender.com
+
+The reset is destructive for the listed financial history. Back up the database
+before running the GitHub Actions workflow.

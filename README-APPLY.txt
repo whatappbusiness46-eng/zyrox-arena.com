@@ -48,3 +48,26 @@ IMPORTANT
 - Live Supabase/Render, production API, APK runtime, and real-device admin crash tests
   have not been performed here. Static syntax and Expo asset checks passed.
 - Back up the database before deploying wallet/financial changes.
+
+
+ZYROX ARENA RESET SCOPE
+=======================
+Reset only:
+- All wallet balances become zero (wallet rows are retained).
+- Deposit, withdrawal and other transaction history is deleted.
+- Referral earnings are deleted.
+- Notifications are deleted.
+- Old home banners are deleted and replaced by a new default banner pointing to
+  https://github.com/whatappbusiness46-eng/zyrox-arena.comnew
+
+Preserved:
+- All users and their IDs.
+- All matches, match slots/joins, results, match rules, fees, prizes and schedule.
+- Games, modes and other settings.
+- Home videos and other data not listed in the reset scope.
+
+Backend API URL:
+https://zyrox-arena-com-1.onrender.com
+
+The reset is destructive for the listed financial history. Back up the database
+before running the GitHub Actions workflow.

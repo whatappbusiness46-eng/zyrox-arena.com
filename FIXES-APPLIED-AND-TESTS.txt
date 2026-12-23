@@ -1,0 +1,25 @@
+ZYROX ARENA — FIXES APPLIED
+
+1. Fixed the Bangladesh mobile-number regex in expo-app/App.js so payment numbers
+   matching 01[3-9]XXXXXXXX can be detected for the copy buttons.
+2. Updated the in-app referral link and related GitHub Pages references to:
+   https://whatappbusiness46-eng.github.io/zyrox-arena.comnew/
+3. Replaced the invalid JavaScript content in
+   .github/workflows/auto-create-matches.yml with a valid GitHub Actions workflow.
+   It can be run manually and is scheduled for 00:05 Bangladesh time. It uses the
+   existing server/auto-create-matches.js script and requires DATABASE_URL secret.
+
+Checks:
+- JavaScript syntax checks for server files: passed.
+- expo-app/app.json JSON parse: passed.
+- YAML parse for all GitHub workflow files: passed.
+- App.js Node syntax check: passed.
+- Server test command: the only smoke test was skipped because TEST_DATABASE_URL
+  was not supplied. No live database or Render test was performed.
+- npm dependency installation timed out in this environment, so the full project
+  dependency-based check and Expo build were not run.
+
+Deployment:
+- No GitHub push, Render deployment, database reset, or APK build was performed.
+- Confirm the GitHub Pages project is configured to publish from the docs folder
+  (or update Pages settings to match your actual configuration).
