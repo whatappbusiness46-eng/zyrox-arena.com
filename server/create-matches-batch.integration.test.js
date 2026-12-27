@@ -184,7 +184,7 @@ test('PostgreSQL match batching preserves fixtures and verifies persisted schedu
     await scopedPool.query(`
       CREATE FUNCTION reject_second_insert() RETURNS trigger LANGUAGE plpgsql AS $$
       BEGIN
-        IF NEW.title = 'ROLLBACK_FAIL' AND NEW.match_number = 62 THEN
+        IF NEW.title = 'ROLLBACK_FAIL' THEN
           RAISE EXCEPTION 'integration rollback trigger';
         END IF;
         RETURN NEW;
