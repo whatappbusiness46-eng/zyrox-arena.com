@@ -128,6 +128,12 @@ async function init() {
       id BIGSERIAL PRIMARY KEY, user_id BIGINT REFERENCES users(id), title TEXT NOT NULL,
       message TEXT NOT NULL, read BOOLEAN NOT NULL DEFAULT FALSE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    CREATE TABLE IF NOT EXISTS push_tokens (
+      id BIGSERIAL PRIMARY KEY, user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      expo_push_token TEXT NOT NULL UNIQUE, device_platform TEXT NOT NULL DEFAULT 'android',
+      active BOOLEAN NOT NULL DEFAULT TRUE, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS idx_push_tokens_user_active ON push_tokens(user_id, active);
     CREATE TABLE IF NOT EXISTS referral_earnings (
       id BIGSERIAL PRIMARY KEY, referrer_id BIGINT NOT NULL REFERENCES users(id),
       referred_user_id BIGINT NOT NULL REFERENCES users(id), match_id BIGINT NOT NULL REFERENCES matches(id),

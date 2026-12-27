@@ -192,7 +192,7 @@ async function start(){
       FROM match_players p JOIN users u ON u.id=p.user_id WHERE p.match_id=? ORDER BY p.id`,[id]);
     s.json({players,joined:Number(m.joined),player_limit:Number(m.player_limit),mode:m.mode});
   }));
-  app.get('/api/matches/:id/results',auth,wrap(async(q,s)=>s.json(await db.many('SELECT r.rank,r.prize,u.name FROM results r JOIN users u ON u.id=r.user_id WHERE r.match_id=? ORDER BY r.rank',[q.params.id]))));
+  app.get('/api/matches/:id/results',auth,wrap(async(q,s)=>s.json(await db.many(`SELECT r.rank,r.prize,r.kills,r.user_id,COALESCE(NULLIF(mp.game_name_1,''),NULLIF(mp.game_name_2,''),u.name) AS game_name FROM results r JOIN users u ON u.id=r.user_id LEFT JOIN match_players mp ON mp.match_id=r.match_id AND mp.user_id=r.user_id WHERE r.match_id=? ORDER BY r.rank,r.id`,[q.params.id]))));
   app.post('/api/matches/:id/join',auth,wrap(async(q,s)=>{
     const id=integer(q.params.id,'Match ID',1);
     const name1=String(q.body.game_name_1||'').trim().slice(0,40);
@@ -252,6 +252,18 @@ async function start(){
   }));
   app.get('/api/rules',wrap(async(q,s)=>s.json(await db.one('SELECT content FROM rules WHERE id=1'))));
   app.get('/api/notifications',auth,wrap(async(q,s)=>s.json(await db.many('SELECT * FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 50',[q.user.id]))));
+  app.post('/api/push/register',auth,wrap(async(q,s)=>{
+    const pushToken=String(q.body.expo_push_token||'').trim();
+    if(!/^Expo(nent)?PushToken\[[A-Za-z0-9_-]+\]$/.test(pushToken))throw Object.assign(new Error('Invalid Expo push token'),{status:400});
+    const platform=String(q.body.platform||'android').slice(0,20);
+    await db.exec(`INSERT INTO push_tokens(user_id,expo_push_token,device_platform,active,updated_at) VALUES(?,?,?,TRUE,NOW())
+      ON CONFLICT(expo_push_token) DO UPDATE SET user_id=EXCLUDED.user_id,device_platform=EXCLUDED.device_platform,active=TRUE,updated_at=NOW()`,[q.user.id,pushToken,platform]);
+    s.json({ok:true});
+  }));
+  app.delete('/api/push/register',auth,wrap(async(q,s)=>{
+    await db.exec('UPDATE push_tokens SET active=FALSE,updated_at=NOW() WHERE user_id=?',[q.user.id]);
+    s.json({ok:true});
+  }));
 
   app.get('/api/admin/matches',wrap(async(q,s)=>s.json(await db.many(`SELECT m.*,CASE WHEN m.status='upcoming' AND m.starts_at<=NOW() THEN 'live' ELSE m.status END AS status,g.name game,mo.name mode,(SELECT COUNT(*)::int FROM match_players p WHERE p.match_id=m.id) joined
     FROM matches m JOIN games g ON g.id=m.game_id JOIN modes mo ON mo.id=m.mode_id ORDER BY m.starts_at`))));
@@ -500,9 +512,24 @@ async function start(){
   }));
   app.get('/api/admin/notifications',wrap(async(q,s)=>s.json(await db.many('SELECT n.*,u.name,u.email FROM notifications n JOIN users u ON u.id=n.user_id ORDER BY n.id DESC LIMIT 300'))));
   app.post('/api/admin/notifications',wrap(async(q,s)=>{
+    const title=String(q.body.title||'ZYROX ARENA').trim().slice(0,100)||'ZYROX ARENA';
+    const message=String(q.body.message||'').trim().slice(0,1000);
+    if(!message)throw Object.assign(new Error('Notification message is required'),{status:400});
     const users=q.body.user_id?[integer(q.body.user_id,'User',1)]: (await db.many("SELECT id FROM users WHERE role='player' AND active=TRUE")).map(x=>x.id);
-    await db.transaction(async tx=>{for(const id of users)await tx.exec('INSERT INTO notifications(user_id,title,message) VALUES(?,?,?)',[id,String(q.body.title||'Notice'),String(q.body.message||'')]);});
-    s.json({ok:true,sent:users.length});
+    await db.transaction(async tx=>{for(const id of users)await tx.exec('INSERT INTO notifications(user_id,title,message) VALUES(?,?,?)',[id,title,message]);});
+    const ids=users.map(Number);
+    const tokens=ids.length?await db.many('SELECT expo_push_token,user_id FROM push_tokens WHERE active=TRUE AND user_id = ANY(?)',[ids]):[];
+    let pushSent=0,pushFailed=0;
+    for(let i=0;i<tokens.length;i+=100){
+      const batch=tokens.slice(i,i+100).map(t=>({to:t.expo_push_token,sound:'zyrox-bird.wav',title,body:message,priority:'high',channelId:'zyrox-bird-v1',data:{screen:'notifications'}}));
+      try{
+        const response=await fetch('https://exp.host/--/api/v2/push/send',{method:'POST',headers:{Accept:'application/json','Content-Type':'application/json'},body:JSON.stringify(batch)});
+        const result=await response.json();
+        if(!response.ok)throw new Error('Expo push gateway returned '+response.status);
+        for(let j=0;j<batch.length;j++){const ticket=result.data?.[j];if(ticket?.status==='ok')pushSent++;else{pushFailed++;if(ticket?.details?.error==='DeviceNotRegistered')await db.exec('UPDATE push_tokens SET active=FALSE WHERE expo_push_token=?',[tokens[i+j].expo_push_token]);}}
+      }catch(err){pushFailed+=batch.length;console.error('Push delivery batch failed:',err.message);}
+    }
+    s.json({ok:true,sent:users.length,push_sent:pushSent,push_failed:pushFailed,devices:tokens.length});
   }));
   app.post('/api/admin/change-password',wrap(async(q,s)=>{
     if(!q.body.current_password||!q.body.new_password||q.body.new_password.length<10)throw new Error('Current password and new password (10+ chars) required');
