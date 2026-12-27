@@ -12,6 +12,7 @@ on:
       match_date:
         description: "Date YYYY-MM-DD (Asia/Dhaka)"
         required: true
+        default: "2026-12-28"
         type: string
 
       first_match_time:
@@ -23,6 +24,12 @@ on:
       template_match_ids:
         description: "Template IDs, e.g. 12,12,15,15"
         required: true
+        type: string
+
+      match_count:
+        description: "Number of matches; must equal the number of template IDs"
+        required: true
+        default: "8"
         type: string
 
       interval_minutes:
@@ -49,9 +56,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
 
@@ -75,6 +82,7 @@ jobs:
           MATCH_DATE: ${{ inputs.match_date }}
           FIRST_MATCH_TIME: ${{ inputs.first_match_time }}
           MATCH_TEMPLATE_IDS: ${{ inputs.template_match_ids }}
+          MATCH_COUNT: ${{ inputs.match_count }}
           MATCH_INTERVAL_MINUTES: ${{ inputs.interval_minutes }}
           MATCH_DRY_RUN: ${{ inputs.dry_run }}
         run: node server/create-matches-batch.js
