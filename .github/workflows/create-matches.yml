@@ -1,0 +1,80 @@
+
+name: Create ZYROX ARENA matches
+
+on:
+  workflow_dispatch:
+    inputs:
+      batch_id:
+        description: "Unique batch ID"
+        required: true
+        type: string
+
+      match_date:
+        description: "Date YYYY-MM-DD (Asia/Dhaka)"
+        required: true
+        type: string
+
+      first_match_time:
+        description: "First match time (24-hour HH:MM)"
+        required: true
+        default: "08:00"
+        type: string
+
+      template_match_ids:
+        description: "Template IDs, e.g. 12,12,15,15"
+        required: true
+        type: string
+
+      interval_minutes:
+        description: "Minutes between matches"
+        required: true
+        default: "30"
+        type: string
+
+      dry_run:
+        description: "Preview only"
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zyrox-create-matches
+  cancel-in-progress: false
+
+jobs:
+  create:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --omit=dev --no-audit --no-fund
+
+      - name: Check database secret
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Add DATABASE_URL in GitHub Secrets."
+            exit 1
+          fi
+
+      - name: Preview or create matches
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PGSSLMODE: require
+          MATCH_BATCH_ID: ${{ inputs.batch_id }}
+          MATCH_DATE: ${{ inputs.match_date }}
+          FIRST_MATCH_TIME: ${{ inputs.first_match_time }}
+          MATCH_TEMPLATE_IDS: ${{ inputs.template_match_ids }}
+          MATCH_INTERVAL_MINUTES: ${{ inputs.interval_minutes }}
+          MATCH_DRY_RUN: ${{ inputs.dry_run }}
+        run: node server/create-matches-batch.js
