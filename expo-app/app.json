@@ -35,7 +35,7 @@
           "icon": "./assets/zyrox-app-icon.png",
           "color": "#07111f",
           "defaultChannel": "zyrox-bird-v1",
-          "sounds": ["./assets/zyrox-bird.wav"]
+          "sounds": ["./assets/zyrox_bird.wav"]
         }
       ]
     ],
