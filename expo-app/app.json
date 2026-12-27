@@ -34,7 +34,8 @@
         {
           "icon": "./assets/zyrox-app-icon.png",
           "color": "#07111f",
-          "defaultChannel": "match-reminders"
+          "defaultChannel": "zyrox-bird-v1",
+          "sounds": ["./assets/zyrox-bird.wav"]
         }
       ]
     ],
