@@ -521,7 +521,7 @@ async function start(){
     const tokens=ids.length?await db.many('SELECT expo_push_token,user_id FROM push_tokens WHERE active=TRUE AND user_id = ANY(?)',[ids]):[];
     let pushSent=0,pushFailed=0;
     for(let i=0;i<tokens.length;i+=100){
-      const batch=tokens.slice(i,i+100).map(t=>({to:t.expo_push_token,sound:'zyrox-bird.wav',title,body:message,priority:'high',channelId:'zyrox-bird-v1',data:{screen:'notifications'}}));
+      const batch=tokens.slice(i,i+100).map(t=>({to:t.expo_push_token,sound:'zyrox_bird.wav',title,body:message,priority:'high',channelId:'zyrox-bird-v1',data:{screen:'notifications'}}));
       try{
         const response=await fetch('https://exp.host/--/api/v2/push/send',{method:'POST',headers:{Accept:'application/json','Content-Type':'application/json'},body:JSON.stringify(batch)});
         const result=await response.json();
