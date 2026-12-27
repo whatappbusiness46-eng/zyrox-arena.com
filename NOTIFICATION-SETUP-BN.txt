@@ -1,0 +1,50 @@
+ZYROX ARENA — PUSH NOTIFICATION SETUP
+=====================================
+
+এই আপডেটে যা যোগ হয়েছে
+----------------------
+1. Android-এর জন্য আলাদা "ZYROX ARENA Alerts" notification channel.
+2. Original bird-like custom sound: expo-app/assets/zyrox-bird.wav.
+3. User login করার পর notification permission নিয়ে Expo Push Token server-এ register হয়.
+4. Admin-এর আগের SEND NOTIFICATION ফর্ম থেকেই নির্দিষ্ট User ID অথবা সব Player-কে push পাঠানো যায়.
+5. আগের in-app notification history/database সংরক্ষণ রাখা হয়েছে.
+6. Match reminder-এও custom bird sound ব্যবহার করা হয়েছে.
+7. Logout করলে ঐ account-এর push token inactive করা হয়.
+
+গুরুত্বপূর্ণ: শুধু source code পরিবর্তন করলেই পুরোনো APK-তে push notification চালু হবে না। নতুন APK build করে install করতে হবে এবং server update deploy করতে হবে।
+
+RENDER / SERVER
+---------------
+- GitHub-এ এই ZIP-এর source update/push করুন এবং Render service deploy হতে দিন.
+- DATABASE_URL ও JWT_SECRET আগের মতোই Render Environment-এ থাকতে হবে.
+- নতুন push_tokens table server startup-এ স্বয়ংক্রিয়ভাবে তৈরি হবে.
+- Node 18+ runtime ব্যবহার করুন (global fetch প্রয়োজন).
+
+ANDROID PUSH CREDENTIALS (FCM V1)
+---------------------------------
+Expo Push Service Android-এ FCM v1 credentials ব্যবহার করে। EAS project ID app config-এ আগে থেকেই আছে, কিন্তু Firebase service-account credential EAS-এ সেট করা আছে কি না তা এই source ZIP থেকে যাচাই করা যায় না।
+
+1. Firebase Console-এ একটি Firebase project তৈরি/নির্বাচন করুন.
+2. Project settings → General → Android app যোগ করুন.
+   Package name অবশ্যই: com.zyroxarena.mobile
+3. Firebase Console → Project settings → Service accounts → Generate new private key.
+   JSON key গোপন রাখুন; কাউকে পাঠাবেন না এবং GitHub-এ commit করবেন না.
+4. EAS project-এর Android credentials-এ FCM V1 service-account JSON upload করুন.
+   EAS Dashboard → Project → Credentials → Android → Google Service Account Key (FCM V1).
+5. নতুন Android APK/AAB build করুন। Notification sound/channel config native build-এর সময় bundle হয়.
+
+TEST CHECKLIST
+--------------
+- নতুন APK install করে app খুলুন এবং notification permission Allow করুন.
+- Login সম্পন্ন হলে push token server-এ register হওয়ার কথা.
+- Admin account → Developer/Profile → SEND NOTIFICATION থেকে test message পাঠান.
+- App background/closed অবস্থায় notification আসে কি না পরীক্ষা করুন.
+- Sound না এলে Android Settings → Apps → ZYROX ARENA → Notifications → ZYROX ARENA Alerts channel-এ sound enabled আছে কি না দেখুন.
+- Android notification channel একবার তৈরি হলে sound setting OS ধরে রাখে। আগের channel-এ silent/default sound থেকে গেলে app data clear করে fresh install করে test করুন.
+
+সীমাবদ্ধতা
+----------
+- User-এর notification permission বন্ধ থাকলে বা internet না থাকলে push পৌঁছাবে না.
+- FCM/EAS credential না থাকলে push delivery ব্যর্থ হতে পারে; Admin API response-এ push_sent/push_failed সংখ্যা থাকবে.
+- Push service ব্যবহার সাধারণত বিনামূল্যে; Firebase-এর অন্য services/usage-এর আলাদা pricing থাকতে পারে.
+- এই কাজের মধ্যে live Render deployment, Firebase project creation, FCM key upload, physical-device push test বা APK build করা হয়নি; এগুলোর জন্য project/account access প্রয়োজন.

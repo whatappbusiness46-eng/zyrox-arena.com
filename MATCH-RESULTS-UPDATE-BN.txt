@@ -1,0 +1,15 @@
+ZYROX ARENA — MATCH RESULTS DISPLAY UPDATE
+
+Requested change:
+- Match Result screen displays Rank, Player (In-Game Name), Kills, and Prize.
+- Player ID is NOT shown as text in the results table.
+- A small copy icon beside the prize copies that row's Player ID; the ID itself stays hidden.
+- Game name is read from the player's match_players.game_name_1, with game_name_2 and account name as fallbacks.
+- Existing match detail information and other project files/features are retained.
+
+Validation:
+- npm run check: PASS
+- Expo npm test: PASS (JSX parse and static asset references)
+- Live database/API and Android visual test: not run in this environment.
+
+Build and install a new Android APK after deploying the updated source to see the new result layout in the app.
