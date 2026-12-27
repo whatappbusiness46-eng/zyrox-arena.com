@@ -9,7 +9,8 @@
     "check": "node --check server/index.js && node --check server/db.js && node expo-app/scripts/syntax-check.js",
     "test": "node --test server/*.test.js",
     "seed:tournaments": "node server/seed-tournaments.js",
-    "matches:auto": "node server/auto-create-matches.js"
+    "matches:auto": "node server/auto-create-matches.js",
+    "matches:create": "node server/create-matches-batch.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
