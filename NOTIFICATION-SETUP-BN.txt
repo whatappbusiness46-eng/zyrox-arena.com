@@ -4,7 +4,7 @@ ZYROX ARENA — PUSH NOTIFICATION SETUP
 এই আপডেটে যা যোগ হয়েছে
 ----------------------
 1. Android-এর জন্য আলাদা "ZYROX ARENA Alerts" notification channel.
-2. Original bird-like custom sound: expo-app/assets/zyrox-bird.wav.
+2. Original bird-like custom sound: expo-app/assets/zyrox_bird.wav.
 3. User login করার পর notification permission নিয়ে Expo Push Token server-এ register হয়.
 4. Admin-এর আগের SEND NOTIFICATION ফর্ম থেকেই নির্দিষ্ট User ID অথবা সব Player-কে push পাঠানো যায়.
 5. আগের in-app notification history/database সংরক্ষণ রাখা হয়েছে.
