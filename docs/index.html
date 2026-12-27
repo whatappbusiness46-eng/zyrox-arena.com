@@ -15,7 +15,7 @@
 <meta property="og:image" content="https://raw.githubusercontent.com/whatappbusiness46-eng/zyrox-arena.com/main/expo-app/assets/zyrox-app-icon.png">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"ZYROX ARENA","applicationCategory":"GameApplication","operatingSystem":"Android","description":"Android tournament app for joining matches and tracking tournament activity.","image":"https://raw.githubusercontent.com/whatappbusiness46-eng/zyrox-arena.com/main/expo-app/assets/zyrox-app-icon.png","downloadUrl":"https://github.com/whatappbusiness46-eng/zyrox-arena.com/releases/latest/download/ZYROX-ARENA.apk"}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"ZYROX ARENA","applicationCategory":"GameApplication","operatingSystem":"Android","description":"Android tournament app for joining matches and tracking tournament activity.","image":"https://raw.githubusercontent.com/whatappbusiness46-eng/zyrox-arena.com/main/expo-app/assets/zyrox-app-icon.png","downloadUrl":"https://github.com/whatappbusiness46-eng/zyrox-arena.com/releases/latest"}
 </script>
 <style>
 :root{color-scheme:dark;--bg:#07111f;--panel:#102238;--muted:#aabbd0;--green:#40e6a1;--line:#29415b}
@@ -27,7 +27,7 @@ header img{width:48px;height:48px;border-radius:14px;object-fit:cover}
 .hero img{width:116px;height:116px;border-radius:26px;object-fit:cover;box-shadow:0 12px 35px #0007}
 .kicker{color:var(--green);font-size:12px;font-weight:900;letter-spacing:2px;margin-top:16px}
 h1{font-size:clamp(34px,8vw,58px);line-height:1.08;margin:10px 0}
-p{color:#c9d7e7}.download{display:inline-block;margin-top:12px;padding:15px 28px;border-radius:13px;background:var(--green);color:#042117;text-decoration:none;font-weight:900;font-size:18px}
+p{color:#c9d7e7}.download{display:inline-block;margin-top:12px;padding:15px 28px;border-radius:13px;background:var(--green);color:#042117;text-decoration:none;font-weight:900;font-size:18px}.download[aria-disabled="true"]{opacity:.65;cursor:wait}
 .note{font-size:13px;color:var(--muted);margin-top:12px}
 .refbox{display:none;margin:18px auto 0;padding:12px 14px;max-width:420px;border:1px solid var(--green);border-radius:13px;background:#0a2a25}
 .refbox strong{display:block;color:var(--green);font-size:12px;letter-spacing:1px}
@@ -51,8 +51,8 @@ a{color:var(--green)}
 <div class="kicker">OFFICIAL ANDROID APP</div>
 <h1>ZYROX ARENA</h1>
 <p>Play. Compete. Win. টুর্নামেন্টে যোগ দিন, ম্যাচের আপডেট দেখুন এবং আপনার গেমিং যাত্রা শুরু করুন।</p>
-<a class="download" href="https://github.com/whatappbusiness46-eng/zyrox-arena.com/releases/latest/download/ZYROX-ARENA.apk">⬇ Download APK</a>
-<div class="note">Android APK · সর্বশেষ অফিসিয়াল রিলিজ</div>
+<a class="download" id="downloadApk" href="https://github.com/whatappbusiness46-eng/zyrox-arena.com/releases/latest" aria-disabled="true" aria-describedby="downloadStatus">⬇ Download APK</a>
+<div class="note" id="downloadStatus" role="status" aria-live="polite">সর্বশেষ APK release যাচাই করা হচ্ছে…</div>
 <div class="refbox" id="refBox"><strong>YOU HAVE A REFERRAL INVITE</strong><code id="refCode"></code><button type="button" id="copyRef">Copy referral code</button><div class="note">Register in the app and enter this code in the referral field.</div></div>
 </section>
 <section class="grid">
@@ -73,6 +73,41 @@ a{color:var(--green)}
 <footer>© 2026 ZYROX ARENA · <a href="https://github.com/whatappbusiness46-eng/zyrox-arena.com">Source Repository</a> · <a href="https://github.com/whatappbusiness46-eng/zyrox-arena.com/releases">All Releases</a></footer>
 </main><script>
 (function(){
+  const download=document.getElementById('downloadApk');
+  const status=document.getElementById('downloadStatus');
+  const releaseApi='https://api.github.com/repos/whatappbusiness46-eng/zyrox-arena.com/releases/latest';
+  if(download&&status){
+    download.addEventListener('click',event=>{
+      if(download.getAttribute('aria-disabled')==='true')event.preventDefault();
+    });
+    fetch(releaseApi,{headers:{Accept:'application/vnd.github+json'}})
+      .then(response=>{
+        if(!response.ok)throw new Error('Latest release could not be checked.');
+        return response.json();
+      })
+      .then(release=>{
+        const apk=(Array.isArray(release.assets)?release.assets:[]).find(asset=>
+          typeof asset.name==='string'&&asset.name.toLowerCase().endsWith('.apk')&&
+          asset.state==='uploaded'&&Number(asset.size)>0&&
+          asset.content_type==='application/vnd.android.package-archive'&&
+          typeof asset.browser_download_url==='string'
+        );
+        if(!apk)throw new Error('The latest release does not have a published APK yet.');
+        const assetUrl=new URL(apk.browser_download_url);
+        if(assetUrl.protocol!=='https:'||assetUrl.hostname!=='github.com'||
+          !assetUrl.pathname.includes('/releases/download/')){
+          throw new Error('The latest release APK URL is invalid.');
+        }
+        download.href=assetUrl.href;
+        download.setAttribute('aria-disabled','false');
+        status.textContent=`${apk.name} · ${(Number(apk.size)/1024/1024).toFixed(1)} MB · ${release.tag_name||'Latest release'}`;
+      })
+      .catch(error=>{
+        download.removeAttribute('href');
+        download.setAttribute('aria-disabled','true');
+        status.textContent=error.message||'APK download is temporarily unavailable.';
+      });
+  }
   const params=new URLSearchParams(window.location.search);
   const ref=(params.get('ref')||'').trim().toUpperCase();
   if(!/^ZY[0-9]{6}$/.test(ref)) return;

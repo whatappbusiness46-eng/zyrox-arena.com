@@ -34,10 +34,10 @@ MATCH SETUP
 
 DOWNLOAD PAGE / APK
 - The page uses the existing app icon at expo-app/assets/zyrox-app-icon.png.
-- The APK download link expects a GitHub Release asset named exactly ZYROX-ARENA.apk.
-- There is currently no latest GitHub Release detected in the repository, so the APK
-  link will not work until you create a Release and upload the already-built APK:
-  Repository > Releases > Draft a new release > upload APK asset > publish.
+- The Download APK button checks the latest published GitHub Release API and enables
+  only when it finds an uploaded APK asset. It downloads that asset directly; the
+  release asset filename can vary between releases.
+- Publish a release with an APK asset at Repository > Releases > Draft a new release.
 - Do not upload secrets or keystore files to the repository.
 
 GITHUB PAGES
