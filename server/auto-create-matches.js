@@ -1,23 +1,45 @@
-require('dotenv').config();
-const db=require('./db');
-(async()=>{
- try{
-  await db.init();
-  if((await db.one("SELECT value FROM settings WHERE key='auto_match_enabled'"))?.value==='false'){console.log('Auto match creation is OFF');return;}
-  const today=(await db.one("SELECT (NOW() AT TIME ZONE 'Asia/Dhaka')::date::text AS day")).day;
-  const done=await db.one("SELECT value FROM settings WHERE key='last_auto_match_date'");
-  if(done?.value===today){console.log('Matches already generated for',today);return;}
-  const pending=await db.one("SELECT COUNT(*)::int n FROM matches WHERE status IN ('upcoming','live')");
-  if(pending.n){console.log('Existing upcoming/live matches remain; no new batch created');return;}
-  const template=await db.one("SELECT * FROM matches ORDER BY id DESC LIMIT 1");
-  if(!template){console.log('No template match found');return;}
-  const next=(await db.one("SELECT COALESCE(MAX(match_number),0)+1 AS n FROM matches")).n;
-  const timeParts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Dhaka',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date(template.starts_at));
-  const starts=await db.one("SELECT (?::date + ?::time) AT TIME ZONE 'Asia/Dhaka' AS starts_at",[today,timeParts]);
-  await db.exec(`INSERT INTO matches(game_id,mode_id,title,entry_fee,prize_pool,starts_at,player_limit,status,rules,prize_mode,platform_fee_percent,kill_reward,prize_split_json,refund_on_cancel,match_number)
-   VALUES(?,?,?,?,?,?,?,'upcoming',?,?,?,?,?,?,?)`,
-   [template.game_id,template.mode_id,template.title,template.entry_fee,template.prize_pool,starts.starts_at,template.player_limit,template.rules,template.prize_mode,template.platform_fee_percent,template.kill_reward,template.prize_split_json,template.refund_on_cancel,next]);
-  await db.exec("INSERT INTO settings(key,value) VALUES('last_auto_match_date',?) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value",[today]);
-  console.log('Created match number',next,'for',today);
- }catch(e){console.error(e);process.exitCode=1;}finally{await db.pool.end();}
-})();
+'use strict';
+// Scheduled replenishment. No schema initialization or updates to existing matches.
+async function autoCreate(db) {
+  return db.transaction(async tx => {
+    await tx.exec('SELECT pg_advisory_xact_lock(734928105)');
+    await tx.exec('LOCK TABLE matches IN SHARE ROW EXCLUSIVE MODE');
+    const enabled = await tx.one("SELECT value FROM settings WHERE key='auto_match_enabled'");
+    if (enabled?.value !== 'true') return { skipped: 'disabled' };
+    const pending = await tx.one("SELECT COUNT(*)::int n FROM matches WHERE status IN ('upcoming','live')");
+    if (pending.n) return { skipped: 'upcoming or live matches remain' };
+    // Reuse the most recent scheduled day as a template, including free matches.
+    const templates = await tx.many(`SELECT * FROM matches WHERE
+      (starts_at AT TIME ZONE 'Asia/Dhaka')::date =
+      (SELECT MAX((starts_at AT TIME ZONE 'Asia/Dhaka')::date) FROM matches)
+      ORDER BY starts_at, id`);
+    if (!templates.length) return { skipped: 'no templates' };
+    const day = await tx.one(`SELECT ((NOW() AT TIME ZONE 'Asia/Dhaka')::date + 1)::text AS day`);
+    const marker = 'auto_match_batch_' + day.day;
+    if (await tx.one('SELECT value FROM settings WHERE key=?', [marker])) return { skipped: 'already created for target day' };
+    const max = await tx.one('SELECT COALESCE(MAX(match_number),0) n FROM matches');
+    // Next day at 08:00 Dhaka; each template retains its price and prize settings.
+    const slots = await tx.many(`SELECT i, ((?::date + TIME '08:00') + i * INTERVAL '30 minutes') AT TIME ZONE 'Asia/Dhaka' AS starts_at FROM generate_series(0, ?::int - 1) AS s(i) ORDER BY i`, [day.day, templates.length]);
+    if (slots.length !== templates.length) throw new Error('Slot calculation failed');
+    const occupied = await tx.one('SELECT id FROM matches WHERE starts_at=ANY(?::timestamptz[]) LIMIT 1', [slots.map(s => s.starts_at)]);
+    if (occupied) throw new Error('Occupied time slot; no matches created');
+    const created = [];
+    for (let i=0; i<templates.length; i++) {
+      const t=templates[i], number=Number(max.n)+i+1;
+      const title=String(t.title).replace(/#\s*\d+/i, '#'+number);
+      const row=await tx.one(`INSERT INTO matches (game_id,mode_id,title,entry_fee,prize_pool,starts_at,player_limit,status,rules,prize_mode,platform_fee_percent,kill_reward,prize_split_json,refund_on_cancel,match_number)
+        VALUES(?,?,?,?,?,?,?,'upcoming',?,?,?,?,?,?,?) RETURNING id, starts_at`,
+        [t.game_id,t.mode_id,title,t.entry_fee,t.prize_pool,slots[i].starts_at,t.player_limit,t.rules,t.prize_mode,t.platform_fee_percent,t.kill_reward,t.prize_split_json,t.refund_on_cancel,number]);
+      if (!row || new Date(row.starts_at).getTime() !== new Date(slots[i].starts_at).getTime()) throw new Error('Inserted timestamp mismatch');
+      created.push(row.id);
+    }
+    await tx.exec('INSERT INTO settings(key,value) VALUES(?,?)', [marker, JSON.stringify(created)]);
+    return { day: day.day, created };
+  });
+}
+if (require.main === module) {
+  require('dotenv').config();
+  const db=require('./db');
+  autoCreate(db).then(r=>console.log(JSON.stringify(r))).catch(e=>{console.error(e.message);process.exitCode=1;}).finally(()=>db.pool.end());
+}
+module.exports={autoCreate};
