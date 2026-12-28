@@ -10,7 +10,7 @@ const templates = {
 function config(overrides = {}) {
   return parseConfig({
     MATCH_BATCH_ID: 'dec28-morning-01',
-    MATCH_DATE: '2026-12-28',
+    MATCH_DATE: '2026-12-29',
     FIRST_MATCH_TIME: '08:00',
     MATCH_TEMPLATE_IDS: '20,20,10,10',
     MATCH_COUNT: '4',
@@ -107,31 +107,31 @@ test('dry-run previews Dhaka times and groups equal fees without writing', async
     MATCH_COUNT: '8'
   }));
 
-  assert.deepEqual(result.map(match => match.entryFee), [5, 5, 5, 5, 10, 10, 10, 10]);
+  assert.deepEqual(result.map(match => match.entryFee), [5, 5, 10, 10, 5, 5, 10, 10]);
   assert.equal(result[0].prizePool, 100);
   assert.equal(result[0].playerLimit, 20);
   assert.equal(result[0].rules, 'Rule A');
-  assert.equal(result[4].prizePool, 200);
-  assert.equal(result[4].prizeMode, 'entry_pool');
+  assert.equal(result[2].prizePool, 200);
+  assert.equal(result[2].prizeMode, 'entry_pool');
   assert.deepEqual(result.map(match => match.scheduledDhaka), [
-    '2026-12-28 08:00',
-    '2026-12-28 08:30',
-    '2026-12-28 09:00',
-    '2026-12-28 09:30',
-    '2026-12-28 10:00',
-    '2026-12-28 10:30',
-    '2026-12-28 11:00',
-    '2026-12-28 11:30'
+    '2026-12-29 08:00',
+    '2026-12-29 08:30',
+    '2026-12-29 09:00',
+    '2026-12-29 09:30',
+    '2026-12-29 10:00',
+    '2026-12-29 10:30',
+    '2026-12-29 11:00',
+    '2026-12-29 11:30'
   ]);
   assert.deepEqual(result.map(match => match.startsAt.toISOString()), [
-    '2026-12-28T02:00:00.000Z',
-    '2026-12-28T02:30:00.000Z',
-    '2026-12-28T03:00:00.000Z',
-    '2026-12-28T03:30:00.000Z',
-    '2026-12-28T04:00:00.000Z',
-    '2026-12-28T04:30:00.000Z',
-    '2026-12-28T05:00:00.000Z',
-    '2026-12-28T05:30:00.000Z'
+    '2026-12-29T02:00:00.000Z',
+    '2026-12-29T02:30:00.000Z',
+    '2026-12-29T03:00:00.000Z',
+    '2026-12-29T03:30:00.000Z',
+    '2026-12-29T04:00:00.000Z',
+    '2026-12-29T04:30:00.000Z',
+    '2026-12-29T05:00:00.000Z',
+    '2026-12-29T05:30:00.000Z'
   ]);
   assert.ok(result.every(match => match.id === null));
   assert.deepEqual(state.writes, []);
@@ -145,10 +145,10 @@ test('apply inserts and verifies every match ID and start time', async () => {
   assert.deepEqual(result.map(match => match.id), [100, 101, 102, 103]);
   assert.deepEqual(result.map(match => match.startsAt.toISOString()), state.inserted.map(match => match.starts_at.toISOString()));
   assert.deepEqual(result.map(match => match.startsAt.toISOString()), [
-    '2026-12-28T02:00:00.000Z',
-    '2026-12-28T02:30:00.000Z',
-    '2026-12-28T03:00:00.000Z',
-    '2026-12-28T03:30:00.000Z'
+    '2026-12-29T02:00:00.000Z',
+    '2026-12-29T02:30:00.000Z',
+    '2026-12-29T03:00:00.000Z',
+    '2026-12-29T03:30:00.000Z'
   ]);
   assert.equal(state.writes.filter(write => write === 'insert match').length, 4);
   assert.ok(state.writes.includes('advisory lock'));
@@ -204,4 +204,23 @@ test('database insertion failure rolls back every match and batch marker', async
 
 test('match count must match the number of requested template IDs', () => {
   assert.throws(() => config({ MATCH_COUNT: '3' }), /must equal the number of template IDs/);
+});
+
+test('fee sequence repeats without changing template prices', async () => {
+  const { db, state } = mockDb();
+  const result = await createMatchesBatch(db, config({
+    MATCH_TEMPLATE_IDS: '20,10,20,10,20,10,20,10',
+    MATCH_COUNT: '8'
+  }));
+  assert.deepEqual(result.map(m => m.entryFee), [5,5,10,10,5,5,10,10]);
+  assert.deepEqual(result.map(m => m.templateId), [10,10,20,20,10,10,20,20]);
+  assert.deepEqual(state.writes, []);
+});
+
+test('reject insufficient fee templates before inserting', async () => {
+  const { db, state } = mockDb();
+  await assert.rejects(createMatchesBatch(db, config({
+    MATCH_TEMPLATE_IDS: '10,10,10,10', MATCH_DRY_RUN: 'false'
+  })), /Not enough templates/);
+  assert.deepEqual(state.inserted, []);
 });

@@ -81,13 +81,23 @@ async function createMatchesBatch(db, config) {
       templates.set(id, template);
     }
 
-    const selected = config.templateIds.map(id => templates.get(id));
-    selected.sort((a, b) =>
-      Number(a.entry_fee) - Number(b.entry_fee) ||
-      Number(a.game_id) - Number(b.game_id) ||
-      Number(a.mode_id) - Number(b.mode_id) ||
-      Number(a.id) - Number(b.id)
-    );
+    // Preserve template order within each fee; alternate pairs, never change prices.
+    const groups = new Map([[5, []], [10, []]]);
+    for (const id of config.templateIds) {
+      const template = templates.get(id);
+      const fee = Number(template.entry_fee);
+      if (!groups.has(fee)) throw new Error(`Template ${id} has unsupported entry fee ${fee}; use 5 or 10`);
+      groups.get(fee).push(template);
+    }
+    const selected = [];
+    const used = new Map([[5, 0], [10, 0]]);
+    for (let i = 0; i < config.count; i++) {
+      const fee = [5, 5, 10, 10][i % 4];
+      const index = used.get(fee);
+      if (!groups.get(fee)[index]) throw new Error(`Not enough templates with entry fee ${fee} for the requested sequence`);
+      selected.push(groups.get(fee)[index]);
+      used.set(fee, index + 1);
+    }
 
     const slots = await tx.many(
       `SELECT slot, ((?::date + ?::time) + (slot * ?::int * INTERVAL '1 minute'))
