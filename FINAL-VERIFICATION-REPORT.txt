@@ -1,0 +1,24 @@
+# ZYROX ARENA — Final source verification report
+
+Date: 2026-12-29 (Asia/Dhaka)
+
+## Changes in this package
+- Updated the GitHub Create Matches workflow default date to 2026-12-29.
+- Removed the manually-triggered full database reset workflow to prevent accidental destructive resets.
+- Kept the match creation, match test, Render health-check, and tournament seed workflows.
+- Preserved the existing Expo Android app, backend source, assets, and existing database scripts.
+
+## Important limitations
+- No production database was accessed.
+- No production match was created or deleted.
+- The 95 paid + 5 free match batch has NOT been generated. Existing template IDs and explicit authorization are required.
+- The app's live notification delivery and audible playback were NOT tested on a physical Android device. The bundled `expo-app/assets/zyrox_bird.wav` asset is present, but presence alone does not prove delivery/playback.
+- The uploaded project did not include the earlier separate “ZYROX ARENA Fixed ZIP”, so no byte-for-byte comparison against it was possible.
+- PostgreSQL integration tests require a disposable `TEST_DATABASE_URL` and explicit `ALLOW_TEST_DATABASE_MUTATION=1`.
+
+## Safe next steps
+1. Run `npm test` and `npm run check`.
+2. Configure the GitHub `DATABASE_URL` secret.
+3. Run Create ZYROX ARENA matches with `dry_run=true` first.
+4. Review all template IDs, fees, prizes, game modes, and the complete schedule.
+5. Only run with `dry_run=false` after explicit production approval.
